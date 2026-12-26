@@ -1,0 +1,12 @@
+# Build
+build/
+CMakeUserPresets.json
+
+# Editors and OS
+.cache/
+.idea/
+.vscode/
+.DS_Store
+
+# Local Conan home (keeps personal and work setups apart)
+.conanrc

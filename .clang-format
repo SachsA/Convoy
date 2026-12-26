@@ -1,0 +1,30 @@
+# Convoy: coding style for C++20.
+# Run `clang-format -i $(git ls-files '*.cpp' '*.h')` to apply.
+---
+Language:        Cpp
+BasedOnStyle:    LLVM
+Standard:        c++20
+
+IndentWidth:     4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit:     100
+
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AlignConsecutiveAssignments:  AcrossEmptyLines
+AlignConsecutiveDeclarations: Consecutive
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+
+# The header under test first, then ours, then third party, then the standard library.
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex:    '^"'
+    Priority: 1
+  - Regex:    '^<(RTI|gtest|imgui)/'
+    Priority: 2
+  - Regex:    '.*'
+    Priority: 3

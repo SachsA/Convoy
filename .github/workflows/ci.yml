@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENRTI_VERSION: 0.11.0-dev.20260108
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Conan
+        run: |
+          pipx install conan==2.32.0
+          conan profile detect
+
+      # OpenRTI is built from source: a few minutes, so keep the binaries.
+      - name: Cache Conan packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2/p
+          key: conan-${{ matrix.os }}-${{ hashFiles('conanfile.py', 'conan/**') }}
+
+      - name: Install dependencies
+        run: |
+          conan export conan/recipes/openrti --version "$OPENRTI_VERSION"
+          conan install . -pr conan/profiles/convoy --build=missing
+
+      - name: Build
+        run: |
+          cmake --preset conan-release
+          cmake --build --preset conan-release --parallel
+
+      - name: Test
+        run: ctest --preset conan-release --output-on-failure
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: git ls-files '*.cpp' '*.h' | xargs clang-format-18 --dry-run --Werror
+
+      - name: Run clang-tidy
+        if: runner.os == 'Linux'
+        run: git ls-files 'apps/*.cpp' 'libs/*.cpp' | xargs clang-tidy-18 -p build/Release --quiet
